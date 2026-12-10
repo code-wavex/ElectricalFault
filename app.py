@@ -151,7 +151,10 @@ def new_ticket(fault, zone, house, desc, source, reporter=None, node_id=None, ts
 def open_ticket(doc):
     if doc["fault"] not in FAULTS: return
     live = fetch("tickets", {"node_id": doc["node_id"], "fault": doc["fault"]}, limit=50)
-    if any(t["status"] != "resolved" for t in live): return
+    current = next((t for t in live if t["status"] != "resolved"), None)
+    if current:  # same fault still open: record the repeat on its ticket instead of opening another
+        update("tickets", current["id"], {"count": current.get("count", 1) + 1, "last_ts": doc["ts"], "last_seen": stamp(doc["ts"])})
+        return
     zone = "Matero" if "matero" in doc["node_id"].lower() else "Kanyama"
     save("tickets", new_ticket(doc["fault"], zone, "", f"Detected by sensor node {doc['node_id']}", "sensor", node_id=doc["node_id"]))
     notify_staff(f"ALERT {doc['fault'].replace('_', ' ').upper()} detected at {doc['node_id']} ({zone})")  # one SMS per new ticket, not per reading

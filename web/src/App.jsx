@@ -125,6 +125,7 @@ function Ticket({ t, token, refresh }) {
   return <article className={"tk " + (crit ? "crit" : "")}>{crit && <div className="prio">Priority</div>}
     <div className="row"><Badge fault={t.fault} short /><span className="small muted">{t.id}</span></div>
     <p className="loc">{where(t)}</p><p className="small muted">{t.description}</p>
+    {t.count > 1 && <p className="small"><b>Detected {t.count} times</b>, last at {t.last_seen}</p>}
     {t.notes?.slice(-2).map((n, i) => <p key={i} className="note"><b>{n.by}:</b> {n.text}</p>)}
     <div className="row small muted"><span>{t.assignee ? "Assigned: " + t.assignee : "Unassigned"}</span><span>{t.created}</span></div>
     {t.status !== "resolved" && <div className="acts">{nx && <button className="btn sm" onClick={() => act({ status: nx[0] })}>{nx[1]}</button>}<button className="btn sm ghost" onClick={() => setOpen(!open)}>Add note</button></div>}
@@ -134,7 +135,7 @@ function Ticket({ t, token, refresh }) {
 function Board({ tickets, token, refresh }) {
   const crit = tickets.filter(t => t.status !== "resolved" && FAULTS[t.fault]?.sev === "critical").length;
   return <><div className={"banner " + (crit ? "bad" : "good")}>{crit ? `${crit} critical ${crit === 1 ? "hazard needs" : "hazards need"} attention. Short circuits and earth faults are pinned to the top.` : "No critical hazards are open right now."}</div>
-    <div className="board">{STEPS.map(s => { const items = tickets.filter(t => t.status === s).sort((a, b) => rank(a) - rank(b) || b.ts - a.ts).slice(0, s === "resolved" ? 8 : 99);
+    <div className="board">{STEPS.map(s => { const items = tickets.filter(t => t.status === s).sort((a, b) => rank(a) - rank(b) || (b.last_ts || b.ts) - (a.last_ts || a.ts)).slice(0, s === "resolved" ? 8 : 99);
       return <section key={s} className="col"><h4>{STATUS[s]}<em>{tickets.filter(t => t.status === s).length}</em></h4>
         <div className="colbody">{items.map(t => <Ticket key={t.id} t={t} token={token} refresh={refresh} />)}{!items.length && <Empty text="Nothing here" />}</div></section>; })}</div></>;
 }
